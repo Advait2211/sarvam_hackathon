@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Kasrat.Coach
 {
     /// <summary>
-    /// The coach's words, one file per language: Resources/Cues/en.json, later hi.json, mr.json, ta.json ... Every line has an id, and
-    /// the same id will name its recorded Sarvam audio. A line missing in a language falls back to English.
+    /// The coach's words, one file per language: Resources/Cues/en.json, hi.json, mr.json ... Every line has an id, and
+    /// the same id names its recorded Sarvam audio (sarvam/make_voice.py makes both). A line missing in a language falls back to English.
     /// </summary>
     public static class Cues
     {

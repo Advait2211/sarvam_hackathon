@@ -63,6 +63,29 @@ namespace Kasrat.Shell
             front.style.bottom = safe.yMin * k; front.style.top = (Screen.height - safe.yMax) * k;
         }
 
+        /// <summary>
+        /// Changes the lettering for a language (see the font-... rules at the end of Kasrat.uss). Indian scripts join and reorder their
+        /// letters, which only Unity's advanced text generator does.
+        /// </summary>
+        public void SetLanguage(Languages.Language l)
+        {
+            foreach (var x in Languages.All) if (x.font != null) Root.RemoveFromClassList("font-" + x.font);
+            if (l.font != null) Root.AddToClassList("font-" + l.font);
+            Shape(Root, l.font != null);
+        }
+
+        public static void Shape(VisualElement e, bool indian) => e.style.unityTextGenerator = indian ? TextGeneratorType.Advanced : new StyleEnum<TextGeneratorType>(StyleKeyword.Null);
+
+        /// <summary>A few words at the top for a moment (what the microphone heard).</summary>
+        public void Toast(string text)
+        {
+            toast?.RemoveFromHierarchy();
+            var t = toast = Text(text, "toast");
+            Root.Add(t);
+            t.schedule.Execute(() => t.RemoveFromHierarchy()).StartingIn(2600);
+        }
+        Label toast;
+
         /// <summary>Replaces the screen.</summary>
         public VisualElement Show(VisualElement next)
         {

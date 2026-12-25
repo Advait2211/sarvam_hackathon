@@ -24,6 +24,8 @@ __pycache__/
 /Assets/Resources/Models/*.onnx.meta
 /Assets/Resources/Models/anchors.csv
 /Assets/Resources/Models/anchors.csv.meta
-# Keys never go in the repository
+# Keys never go in the repository, nor the phone build's address and password for the voice helper
+/Assets/Resources/server.txt
+/Assets/Resources/server.txt.meta
 .env
 .env.*

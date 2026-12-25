@@ -20,6 +20,8 @@ namespace Kasrat.EditorTools
         const string SettingsDir = "Assets/Settings";
         const string CameraWhy = "Kasrat watches your body through the camera to count your exercise and correct your form. Video never leaves your phone.";
 
+        const string MicWhy = "When you turn voice commands on, Kasrat listens for words like start and stop. Sarvam turns them into commands.";
+
         [MenuItem("Kasrat/Configure Project")]
         public static void Configure()
         {
@@ -45,17 +47,21 @@ namespace Kasrat.EditorTools
             foreach (var t in new[] { NamedBuildTarget.Android, NamedBuildTarget.iOS, NamedBuildTarget.Standalone })
                 PlayerSettings.SetApplicationIdentifier(t, Bundle);
 
-            // Android: 64-bit, Vulkan for running the pose model on the GPU (GLES 3.1 compute as the fallback). No internet until the voice needs it.
+            // The voice helper is a small server on your own computer, reached over plain http on your own network.
+            PlayerSettings.insecureHttpOption = InsecureHttpOption.AlwaysAllowed;
+
+            // Android: 64-bit, Vulkan for running the pose model on the GPU (GLES 3.1 compute as the fallback).
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             if ((int)PlayerSettings.Android.minSdkVersion < 26) PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { GraphicsDeviceType.Vulkan, GraphicsDeviceType.OpenGLES3 });
             PlayerSettings.Android.renderOutsideSafeArea = true;
-            PlayerSettings.Android.forceInternetPermission = false;
+            PlayerSettings.Android.forceInternetPermission = true;
 
             // iPhone: the signing team comes from the environment, so it isn't in the repository.
             PlayerSettings.iOS.cameraUsageDescription = CameraWhy;
+            PlayerSettings.iOS.microphoneUsageDescription = MicWhy;
             PlayerSettings.iOS.targetOSVersionString = "16.0";
             var team = System.Environment.GetEnvironmentVariable("APPLE_TEAM_ID");
             if (!string.IsNullOrEmpty(team)) PlayerSettings.iOS.appleDeveloperTeamID = team;

@@ -26,10 +26,13 @@ namespace Kasrat.Shell
         /// <summary>The set under way, or the one just finished.</summary>
         public SetRunner Run { get; private set; }
         public BodyTracker Body => tracking.Body;
-        /// <summary>Everyone who hears the coach. The screen is one; the Sarvam voice joins here.</summary>
+        /// <summary>Everyone the coach speaks through: the screen and the Sarvam voice.</summary>
         public readonly List<ICoachVoice> voices = new();
 
         TrackingService tracking;
+        VoicePlayer voice;
+        SarvamLink link;
+        Listener ears;
         Ui ui;
         CameraView picture;
         WorkoutLog log;
@@ -84,6 +87,15 @@ namespace Kasrat.Shell
             ui = Ui.Create(transform);
             picture = CameraView.Full(ui.Back);
             voices.Add(new ScreenVoice(this));
+            voice = VoicePlayer.Create(transform);
+            voices.Add(voice);
+            link = SarvamLink.Create(transform);
+            ears = Listener.Create(transform, link, () => voice.Speaking);
+            ears.State = () => Current == State.Countdown ? "setup" : Current.ToString().ToLowerInvariant();
+            ears.Language = () => Settings.Language;
+            ears.Heard += OnHeard;
+            ui.SetLanguage(Languages.Find(Settings.Language));
+            voice.SetLanguage(Settings.Language);
 
             Body.Updated += OnPose;
             Body.CrossedArms += OnCrossedArms;
@@ -92,11 +104,13 @@ namespace Kasrat.Shell
             else if (video != null) tracking.UseVideo(video);
             else if (replay != null) tracking.UseReplay(replay);
             else tracking.UseCamera();
+            ears.On = Settings.VoiceCommands && demo == null && tour == null;
             ShowMenu();
         }
 
         void Go(State s)
         {
+            if (Current == State.Summary) { link.CancelSummary(); coachClip = null; }
             if (s != Current) SessionLog.Event("screen", ("from", Current.ToString()), ("to", s.ToString()));
             Current = s;
             SessionLog.State = s.ToString();
@@ -118,6 +132,7 @@ namespace Kasrat.Shell
             SessionLog.Game = id;
             resuming = false;
             OpenSetup();
+            voice.Say(id + ".how", 1);
         }
 
         /// <summary>A line that isn't about form; it stays up for a moment before the screen's own lines take over.</summary>
@@ -132,6 +147,7 @@ namespace Kasrat.Shell
         {
             gate = new SetupGate(Run.exercise.Zone);
             gate.Begin(Body);
+            setupCue = setupSaid = "";
             if (!resuming) Body.profile.NewPerson();
             Go(State.Setup);
             ShowSetup();
@@ -144,6 +160,7 @@ namespace Kasrat.Shell
             drift = new CountDrift();
             drift.Begin(Now, Run.exercise.Zone);
             countFrom = Now;
+            foreach (var v in voices) v.Stop();
             Go(State.Countdown);
             ShowCountdown();
         }
@@ -188,11 +205,13 @@ namespace Kasrat.Shell
             if (Current is not (State.Playing or State.Paused)) return;
             Run.Stop(Now);
             record = SetRecord.From(Run, setStarted, Now);
+            bestBefore = log.Best(record.exercise);
             log.Add(record);
             SessionLog.Event("set_end", ("exercise", record.exercise), ("good", record.good), ("partial", record.partial), ("best_clean", record.bestClean),
                 ("held", record.held), ("seconds", record.seconds), ("finished", record.finished));
             Go(State.Summary);
             ShowSummary();
+            AskCoach();
         }
 
         public void ToMenu()
@@ -203,6 +222,92 @@ namespace Kasrat.Shell
             foreach (var v in voices) v.Stop();
             Run = null; SessionLog.Game = "";
             ShowMenu();
+        }
+
+        // ------------------------------------------------------------------ Sarvam: language, spoken commands, the coach's own words
+        int bestBefore;
+        AudioClip coachClip;
+        string coachText;
+        string setupCue = "", setupSaid = "";
+        double setupCueAt, setupSaidAt;
+
+        public void SetLanguage(string code)
+        {
+            if (code == Settings.Language) return;
+            Settings.Language = code; Settings.Save();
+            SessionLog.Event("language", ("to", code));
+            Cues.Load(code);
+            ui.SetLanguage(Languages.Find(code));
+            voice.Stop();
+            voice.SetLanguage(code);
+            switch (Current)
+            {
+                case State.Menu: ShowMenu(); break;
+                case State.Setup: ShowSetup(); setupSaid = ""; break;
+                case State.Paused: ShowPaused(); break;
+                case State.Summary: link.CancelSummary(); ShowSummary(); AskCoach(); break;
+                case State.History: ShowHistory(); break;
+            }
+        }
+
+        void ToggleListening()
+        {
+            ears.On = Settings.VoiceCommands = !ears.On;
+            Settings.Save();
+            if (Current == State.Menu) ShowMenu();
+        }
+
+        /// <summary>Says the set-up line that's on the screen: once it has settled, never over another line, and again if nothing changes.</summary>
+        void SpeakSetup(double t)
+        {
+            if (gate.Cue != setupCue) { setupCue = gate.Cue; setupCueAt = t; }
+            if (t < noticeUntil || t - setupCueAt < 0.7 || voice.Speaking) return;
+            if (setupCue == setupSaid && t - setupSaidAt < 7) return;
+            setupSaid = setupCue; setupSaidAt = t;
+            voice.Say(setupCue, 1);
+        }
+
+        /// <summary>A spoken command. The server only offers the ones that fit the screen; anything that no longer does is ignored.</summary>
+        void OnHeard(string action, string heard)
+        {
+            SessionLog.Event("heard", ("action", action));   // never the words themselves
+            if (string.IsNullOrEmpty(action) || action == "none") return;
+            if (!string.IsNullOrEmpty(heard)) ui.Toast("“" + heard + "”");
+            if (action.StartsWith("lang:", StringComparison.Ordinal)) { SetLanguage(Languages.Find(action.Substring(5)).code); return; }
+            bool free = Current is State.Menu or State.Setup or State.Summary or State.History;
+            if (action.StartsWith("ex:", StringComparison.Ordinal)) { if (free) Pick(action.Substring(3)); return; }
+            switch (action)
+            {
+                case "start": if (Current is State.Setup or State.Paused or State.Summary) Primary(); break;
+                case "again": if (Current == State.Summary) Primary(); break;
+                case "pause": Pause("voice"); break;
+                case "resume": CarryOn(); break;
+                case "finish": Finish(); break;
+                case "menu": if (Current != State.Menu) ToMenu(); break;
+                case "history": if (free) ShowHistory(); break;
+                case "next": if (free && Run != null) Pick(NextExercise(Run.exercise.Id)); break;
+            }
+        }
+
+        static string NextExercise(string id)
+        {
+            var all = ExerciseList.All();
+            int i = Array.FindIndex(all, e => e.Id == id);
+            return all[(i + 1) % all.Length].Id;
+        }
+
+        /// <summary>Sarvam 105B says how the set went, in its own words. Without the helper the summary's numbers stand alone.</summary>
+        void AskCoach()
+        {
+            coachText = null; coachClip = null;
+            if (record.Empty || !link.Online) { ShowCoachText(""); return; }
+            ShowCoachText(T("ui.thinking"));
+            link.Summary(Settings.Language, record, bestBefore, log.DayStreak(DateTime.Now), (text, clip) =>
+            {
+                if (Current != State.Summary) return;
+                coachText = text; coachClip = clip;
+                ShowCoachText(text ?? "");
+            });
         }
 
         // ------------------------------------------------------------------ what the camera and the coach report
@@ -252,6 +357,7 @@ namespace Kasrat.Shell
                 case State.Setup:
                     gate.Step(t, Body);
                     UpdateSetup();
+                    SpeakSetup(t);
                     if (gate.Done) StartCount();
                     break;
                 case State.Countdown:
@@ -272,6 +378,7 @@ namespace Kasrat.Shell
                     if (Run.Done && t - doneAt > 1.2) Finish();
                     break;
                 case State.Summary:
+                    if (coachClip != null && !voice.Speaking) { voice.Play(coachClip); coachClip = null; }
                     if (RaisedBothHands()) Pick(record.exercise);
                     break;
             }
@@ -283,6 +390,9 @@ namespace Kasrat.Shell
             if (k == null) return;
             if (k.escapeKey.wasPressedThisFrame) { if (Current != State.Menu) ToMenu(); return; }
             if (k.cKey.wasPressedThisFrame) tracking.CycleCamera();
+            if (k.vKey.wasPressedThisFrame) ToggleListening();
+            if (k.lKey.wasPressedThisFrame && Current != State.Playing)
+                SetLanguage(Languages.All[(Array.FindIndex(Languages.All, l => l.code == Settings.Language) + 1) % Languages.All.Length].code);
             if (k.hKey.wasPressedThisFrame && Current == State.Menu) ShowHistory();
             if (k.spaceKey.wasPressedThisFrame || k.enterKey.wasPressedThisFrame) Primary();
             if (Current != State.Menu) return;

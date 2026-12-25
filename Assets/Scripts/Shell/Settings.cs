@@ -27,11 +27,18 @@ namespace Kinetik.Shell
             set => PlayerPrefs.SetInt(P + "lefthanded", value ? 1 : 0);
         }
 
-        /// <summary>The language of the coach's lines (a file in Resources/Cues), "en" for now.</summary>
+        /// <summary>The language of the coach's lines (a file in Resources/Cues), as in Kasrat.Shell.Languages.</summary>
         public static string Language
         {
-            get => PlayerPrefs.GetString(P + "lang", "en");
+            get => PlayerPrefs.GetString(P + "lang", Kasrat.Shell.Languages.OfDevice);
             set => PlayerPrefs.SetString(P + "lang", value);
+        }
+
+        /// <summary>Listen for spoken commands. Off until asked for: what you say then goes to Sarvam to be understood.</summary>
+        public static bool VoiceCommands
+        {
+            get => PlayerPrefs.GetInt(P + "listen", 0) == 1;
+            set => PlayerPrefs.SetInt(P + "listen", value ? 1 : 0);
         }
 
         public static void Save() => PlayerPrefs.Save();

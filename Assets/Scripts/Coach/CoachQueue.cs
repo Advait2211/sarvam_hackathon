@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Kasrat.Coach
 {
     /// <summary>
-    /// Whatever tells the user what the coach noticed. The screen is one; the Sarvam voice will be another. It gets cue ids, so each
+    /// Whatever tells the user what the coach noticed. The screen is one; the Sarvam voice (Shell/VoicePlayer) is another. It gets cue ids, so each
     /// can look up its own words or recorded audio.
     /// </summary>
     public interface ICoachVoice

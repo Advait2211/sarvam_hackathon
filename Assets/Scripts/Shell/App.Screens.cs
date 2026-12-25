@@ -53,8 +53,21 @@ namespace Kasrat.Shell
             status = Ui.Text("", "text", "muted", "grow");
             statusShown = null;
             foot.Add(status);
+            foot.Add(Ui.Button(T(ears.On ? "ui.micon" : "ui.micoff"), ToggleListening, main: ears.On));
             foot.Add(Ui.Button(T("ui.camera"), tracking.CycleCamera));
             s.Add(foot);
+
+            var langs = Ui.Box("langs");
+            foreach (var l in Languages.All)
+            {
+                string code = l.code;
+                var b = Ui.Button(l.name, () => SetLanguage(code), main: code == Settings.Language);
+                b.AddToClassList("lang");
+                // Every name in its own script, whatever the app's language is.
+                if (l.font != null) { b.style.unityFont = Resources.Load<Font>("UI/Fonts/" + l.font); Ui.Shape(b, true); }
+                langs.Add(b);
+            }
+            s.Add(langs);
             ui.Show(s);
         }
 
@@ -67,15 +80,17 @@ namespace Kasrat.Shell
                 CameraState.Running => Body.Present ? "cam.seen" : "cam.ready",
                 _ => tracking.Estimator == null && tracking.Source != null ? "cam.loading" : "cam.starting",
             };
+            if (ears.On && ears.Problem.Length > 0 && (id is "cam.seen" or "cam.ready")) id = ears.Problem;
             if (id == statusShown) return;
             statusShown = id;
             status.text = T(id);
             status.EnableInClassList("green", id == "cam.seen");
-            status.EnableInClassList("saffron", id is "cam.denied" or "cam.none");
+            status.EnableInClassList("saffron", id is "cam.denied" or "cam.none" or "ui.nomic" or "ui.nohelper");
         }
 
         // ------------------------------------------------------------------ set-up and 3-2-1
-        Label cueLine, bigCount;
+        Label cueLine, bigCount, coachLine;
+        string countSaid = "";
         VisualElement holdBar, holdFill;
         string cueShown;
 
@@ -153,6 +168,7 @@ namespace Kasrat.Shell
         {
             var s = Ui.Box();
             var c = Ui.Box("centre");
+            countSaid = "";
             bigCount = Ui.Text("3", "count321");
             c.Add(bigCount);
             s.Add(c);
@@ -162,7 +178,9 @@ namespace Kasrat.Shell
         void UpdateCountdown(int n)
         {
             string text = Mathf.Clamp(n, 1, 3).ToString(CultureInfo.InvariantCulture);
-            if (bigCount.text != text) bigCount.text = text;
+            if (bigCount.text == text && countSaid == text) return;
+            bigCount.text = countSaid = text;
+            voice.Count(Mathf.Clamp(n, 1, 3));
         }
 
         // ------------------------------------------------------------------ the set
@@ -278,6 +296,9 @@ namespace Kasrat.Shell
             string worst = Run.WorstMistake();
             if (worst != null) sheet.Add(Ui.Text(T("ui.worst", T(worst)), "h3", "saffron", "middle"));
             else if (!r.Empty) sheet.Add(Ui.Text(T("ui.perfect"), "h3", "green", "middle"));
+            coachLine = Ui.Text("", "h3", "coach");
+            sheet.Add(coachLine);
+            ShowCoachText(coachText ?? "");
             var buttons = Ui.Box("row");
             buttons.style.marginTop = 24;
             buttons.Add(Ui.Button(T("ui.again"), Primary, main: true));
@@ -286,6 +307,13 @@ namespace Kasrat.Shell
             sheet.Add(Ui.Text(T("ui.againhint"), "text", "muted", "middle"));
             s.Add(sheet);
             ui.Show(s);
+        }
+
+        void ShowCoachText(string text)
+        {
+            if (coachLine == null) return;
+            coachLine.text = text;
+            Ui.Shown(coachLine, text.Length > 0);
         }
 
         void ShowHistory()

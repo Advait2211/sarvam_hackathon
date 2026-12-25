@@ -1,5 +1,6 @@
 """Quick checks that need no Unity, and a short reading of Unity's test results.
-  checks.py                        every coach line the code uses exists in every language file; no network code; scripts parse
+  checks.py                        every coach line the code uses exists in every language file; only SarvamLink uses the network; every
+                                   language is complete and has its voice; scripts parse
   checks.py --results XML LOG      pass/fail summary of a Unity test run
 """
 import glob, json, os, re, subprocess, sys
@@ -24,6 +25,28 @@ def used_cues():
     return ids
 
 
+def languages():
+    """The app's list, the server's list, the word files and the voices have to agree."""
+    fails = []
+    code = open("Assets/Scripts/Shell/Languages.cs", encoding="utf-8").read()
+    app = dict(re.findall(r'new Language\("(\w+)", "[^"]+", (?:"([\w-]+)"|null)\)', code))
+    server = set(re.findall(r'^    "(\w+)": \(', open("sarvam/languages.py", encoding="utf-8").read(), re.M))
+    if set(app) != server:
+        fails.append(f"languages differ: app {sorted(app)}, sarvam {sorted(server)}")
+    for lang, font in app.items():
+        if font and not os.path.exists(f"Assets/Resources/UI/Fonts/{font}.ttf"):
+            fails.append(f"{lang}: no font {font}")
+        path = f"Assets/Resources/Cues/{lang}.json"
+        if not os.path.exists(path):
+            fails.append(f"{lang}: no words"); continue
+        ids = [l["id"] for l in json.load(open(path, encoding="utf-8"))["lines"]]
+        want = [i.replace(".", "_") for i in ids if not i.startswith(("ui.", "cam.")) and not i.endswith(".name")] + [f"n{n}" for n in range(1, 31)]
+        gone = [w for w in want if not os.path.exists(f"Assets/Resources/Voice/{lang}/{w}.mp3")]
+        if gone:
+            fails.append(f"{lang}: {len(gone)} lines have no voice, e.g. {gone[0]} (python3 sarvam/make_voice.py speech {lang})")
+    return fails
+
+
 def fast():
     fails = []
     used = used_cues()
@@ -34,9 +57,12 @@ def fast():
         if p.endswith("/en.json"):
             fails += [f"{p}: {i} is never used" for i in sorted(set(lines) - used)]
     for p in glob.glob("Assets/Scripts/**/*.cs", recursive=True):
+        if p.endswith("/SarvamLink.cs"):
+            continue
         for n, l in enumerate(open(p, encoding="utf-8"), 1):
             if NET.search(l) and not l.lstrip().startswith("//"):
-                fails.append(f"network code at {p}:{n} (the app is offline until the voice step)")
+                fails.append(f"network code at {p}:{n} (only Shell/SarvamLink.cs may use the network, so it is easy to see what leaves the device)")
+    fails += languages()
     for p in glob.glob("scripts/*.sh"):
         r = subprocess.run(["zsh", "-n", p], capture_output=True, text=True)
         if r.returncode:

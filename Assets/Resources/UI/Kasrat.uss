@@ -90,3 +90,19 @@
 .list { flex-grow: 1; margin: 24px 0; }
 .item { flex-direction: row; align-items: center; background-color: var(--card); border-radius: 24px; padding: 18px 30px; margin: 6px 0; }
 .item__when { width: 300px; }
+
+/* ---- languages ---- */
+.langs { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
+.lang { font-size: 34px; padding: 10px 26px; margin: 6px; }
+.toast {
+    position: absolute; top: 28px; align-self: center; padding: 14px 34px; border-radius: 40px;
+    background-color: var(--shade); color: var(--text); font-size: 38px; white-space: normal; max-width: 90%;
+}
+.coach { max-width: 1100px; margin-top: 18px; -unity-text-align: middle-center; }
+
+/* Baloo 2 looks like Fredoka and has the Indian scripts. Big numbers stay in Fredoka. */
+.font-Baloo2-Bold, .font-Baloo2-Bold .title, .font-Baloo2-Bold .h2, .font-Baloo2-Bold .h3, .font-Baloo2-Bold .text, .font-Baloo2-Bold .btn, .font-Baloo2-Bold .cue, .font-Baloo2-Bold .hud__of, .btn.font-Baloo2-Bold { -unity-font: resource("UI/Fonts/Baloo2-Bold"); }
+.font-BalooThambi2-Bold, .font-BalooThambi2-Bold .title, .font-BalooThambi2-Bold .h2, .font-BalooThambi2-Bold .h3, .font-BalooThambi2-Bold .text, .font-BalooThambi2-Bold .btn, .font-BalooThambi2-Bold .cue, .font-BalooThambi2-Bold .hud__of, .btn.font-BalooThambi2-Bold { -unity-font: resource("UI/Fonts/BalooThambi2-Bold"); }
+.font-BalooTammudu2-Bold, .font-BalooTammudu2-Bold .title, .font-BalooTammudu2-Bold .h2, .font-BalooTammudu2-Bold .h3, .font-BalooTammudu2-Bold .text, .font-BalooTammudu2-Bold .btn, .font-BalooTammudu2-Bold .cue, .font-BalooTammudu2-Bold .hud__of, .btn.font-BalooTammudu2-Bold { -unity-font: resource("UI/Fonts/BalooTammudu2-Bold"); }
+.font-BalooTamma2-Bold, .font-BalooTamma2-Bold .title, .font-BalooTamma2-Bold .h2, .font-BalooTamma2-Bold .h3, .font-BalooTamma2-Bold .text, .font-BalooTamma2-Bold .btn, .font-BalooTamma2-Bold .cue, .font-BalooTamma2-Bold .hud__of, .btn.font-BalooTamma2-Bold { -unity-font: resource("UI/Fonts/BalooTamma2-Bold"); }
+.font-BalooDa2-Bold, .font-BalooDa2-Bold .title, .font-BalooDa2-Bold .h2, .font-BalooDa2-Bold .h3, .font-BalooDa2-Bold .text, .font-BalooDa2-Bold .btn, .font-BalooDa2-Bold .cue, .font-BalooDa2-Bold .hud__of, .btn.font-BalooDa2-Bold { -unity-font: resource("UI/Fonts/BalooDa2-Bold"); }
