@@ -21,7 +21,7 @@ MADE = os.path.join(api.REPO, "sarvam/made.json")
 NUMBERS = range(1, 31)
 PACE = 1.1
 # Numbers are sent as digits; these came out clipped or unclear that way, so they are written out.
-WRITTEN = {"en": {10: "Ten!"}, "mr": {7: "सात"}, "bn": {1: "এক", 2: "দুই", 3: "তিন", 18: "আঠারো"}}
+WRITTEN = {"en": {10: "Ten!"}, "mr": {7: "सात", 10: "दहा", 14: "चौदा"}, "bn": {1: "এক", 2: "দুই", 3: "তিন", 15: "পনেরো", 16: "ষোলো", 18: "আঠারো"}}
 SURE = 0.5       # below this, Prism doubts that a line still means the same
 # What the short English really means, for lines that are easy to get wrong.
 MEANS = {
