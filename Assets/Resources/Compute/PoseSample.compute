@@ -1,0 +1,41 @@
+// Samples a rotated square crop of the camera texture straight into a model input tensor
+// (NHWC float, RGB), with the value range the model expects. Pixels outside the image are 0
+// before scaling, like MediaPipe's zero border. Two-player mode (round 7) also blanks pixels
+// outside _Clip, so each player's crop never shows the other player.
+#pragma kernel SampleCrop
+
+Texture2D<float4> _Src;
+SamplerState sampler_linear_clamp;
+RWStructuredBuffer<float> _Out;
+
+float4 _M0;      // crop pixel -> uv, row 0 (a, b, tx)
+float4 _M1;      // crop pixel -> uv, row 1 (c, d, ty)
+uint _Size;      // output side in pixels
+float _Scale;    // value = colour * _Scale + _Bias
+float _Bias;
+uint _ToGamma;   // 1 when the sampler returns linear colour from an sRGB texture
+float4 _Clip;    // uv rectangle that may be seen (min u, min v, max u, max v); (0, 0, 1, 1) = the whole image
+
+float3 LinearToGamma(float3 c)
+{
+    return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(abs(c), 1.0 / 2.4) - 0.055;
+}
+
+[numthreads(8, 8, 1)]
+void SampleCrop(uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _Size || id.y >= _Size) return;
+    float2 p = float2(id.x + 0.5, id.y + 0.5);
+    float2 uv = float2(dot(_M0.xyz, float3(p, 1)), dot(_M1.xyz, float3(p, 1)));
+    float3 c = 0;
+    if (all(uv >= _Clip.xy) && all(uv <= _Clip.zw))
+    {
+        c = _Src.SampleLevel(sampler_linear_clamp, uv, 0).rgb;
+        if (_ToGamma == 1) c = LinearToGamma(saturate(c));
+    }
+    c = c * _Scale + _Bias;
+    uint o = (id.y * _Size + id.x) * 3;
+    _Out[o] = c.r;
+    _Out[o + 1] = c.g;
+    _Out[o + 2] = c.b;
+}

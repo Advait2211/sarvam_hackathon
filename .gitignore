@@ -1,0 +1,29 @@
+# Unity (Library can be a link to an external disk)
+/Library
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/.utmp/
+*.csproj
+*.sln
+*.slnx
+*.pidb
+*.userprefs
+.vs/
+.idea/
+.vscode/
+.DS_Store
+__pycache__/
+# Models are fetched by scripts/fetch-models.sh
+/Assets/Resources/Models/*.onnx
+/Assets/Resources/Models/*.onnx.meta
+/Assets/Resources/Models/anchors.csv
+/Assets/Resources/Models/anchors.csv.meta
+# Keys never go in the repository
+.env
+.env.*

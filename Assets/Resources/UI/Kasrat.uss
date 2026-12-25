@@ -1,0 +1,92 @@
+/* Kasrat: read from 3 m away while moving. Big numbers, few words, dark behind anything that stands on the camera picture.
+   The panel is 1920x1080 on a laptop and 1080x1920 on an upright phone (class "portrait" on the root). */
+
+:root {
+    --night: #101A33;
+    --card: #1C2A4D;
+    --card-up: #263762;
+    --text: #FFFFFF;
+    --muted: #A9B6D6;
+    --saffron: #FF9F2E;
+    --green: #4CD964;
+    --red: #FF4D5E;
+    --shade: rgba(10, 16, 34, 0.78);
+}
+
+.root {
+    position: absolute; left: 0; top: 0; right: 0; bottom: 0;
+    -unity-font: resource("UI/Fonts/Outfit-Regular");
+    font-size: 34px;
+    color: var(--text);
+}
+.layer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.night { background-color: var(--night); }
+.row { flex-direction: row; align-items: center; }
+.grow { flex-grow: 1; }
+
+.title { -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 96px; }
+.h2 { -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 64px; white-space: normal; }
+.h3 { -unity-font: resource("UI/Fonts/Fredoka-SemiBold"); font-size: 42px; white-space: normal; }
+.text { font-size: 32px; white-space: normal; }
+.muted { color: var(--muted); }
+.saffron { color: var(--saffron); }
+.green { color: var(--green); }
+.middle { -unity-text-align: middle-center; }
+
+.btn {
+    -unity-font: resource("UI/Fonts/Fredoka-SemiBold"); font-size: 38px; color: var(--text);
+    background-color: var(--card-up); border-radius: 999px; border-width: 0;
+    padding: 18px 44px; margin: 8px 12px;
+    transition-property: background-color, scale; transition-duration: 0.12s;
+}
+.btn:hover { background-color: #34487C; }
+.btn:active { scale: 0.96; }
+.btn--main { background-color: var(--saffron); color: var(--night); }
+.btn--main:hover { background-color: #FFB45C; }
+
+/* ---- menu ---- */
+.menu { padding: 48px 64px; }
+.cards { flex-grow: 1; flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; align-items: stretch; }
+.card {
+    width: 336px; margin: 10px; padding: 20px 22px 26px 22px;
+    background-color: var(--card); border-radius: 36px; border-width: 0;
+    transition-property: background-color, translate; transition-duration: 0.15s;
+}
+.card:hover { background-color: var(--card-up); translate: 0 -6px; }
+.card__figure { height: 380px; margin-bottom: 14px; }
+.portrait .menu { padding: 40px 28px; }
+.portrait .card { width: 480px; margin: 12px; }
+.portrait .card__figure { height: 300px; }
+
+/* ---- on the camera picture ---- */
+.shade { background-color: var(--shade); border-radius: 36px; padding: 22px 36px; }
+.hud { position: absolute; left: 40px; top: 40px; }
+.hud__count { -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 260px; margin: -40px 0 -36px 0; transition-property: scale; transition-duration: 0.16s; transform-origin: left center; }
+.hud__of { -unity-font: resource("UI/Fonts/Fredoka-SemiBold"); font-size: 64px; color: var(--muted); margin-left: 14px; }
+.hud__buttons { position: absolute; right: 32px; top: 40px; flex-direction: row; }
+.bar { height: 22px; margin-top: 12px; border-radius: 11px; background-color: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.bar__fill { height: 22px; border-radius: 11px; background-color: var(--saffron); }
+.bar__fill--full { background-color: var(--green); }
+
+.band { position: absolute; left: 24px; right: 24px; bottom: 64px; align-items: center; }
+.cue {
+    -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 84px; white-space: normal; -unity-text-align: middle-center;
+    background-color: var(--shade); border-radius: 48px; padding: 20px 56px;
+}
+.cue--fix { background-color: var(--red); }
+.cue--good { background-color: #1F9D3A; }
+.portrait .band { bottom: 120px; }
+.portrait .cue { font-size: 72px; }
+.portrait .hud__count { font-size: 220px; }
+
+.centre { position: absolute; left: 0; top: 0; right: 0; bottom: 0; align-items: center; justify-content: center; }
+.count321 { -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 420px; -unity-text-outline-width: 6px; -unity-text-outline-color: var(--night); }
+
+.sheet { background-color: rgba(16, 26, 51, 0.94); border-radius: 48px; padding: 48px 64px; align-items: center; max-width: 1300px; }
+.portrait .sheet { padding: 44px 36px; max-width: 1000px; }
+.stat { align-items: center; margin: 18px 34px; }
+.stat__n { -unity-font: resource("UI/Fonts/Fredoka-Bold"); font-size: 110px; margin: -14px 0; }
+
+.list { flex-grow: 1; margin: 24px 0; }
+.item { flex-direction: row; align-items: center; background-color: var(--card); border-radius: 24px; padding: 18px 30px; margin: 6px 0; }
+.item__when { width: 300px; }
